@@ -311,5 +311,40 @@ test_that("ssd_plot cis boron 2 bootstraps", {
   fits <- ssd_fit_dists(ssddata::ccme_boron)
   withr::local_seed(4)
   pred <- predict(fits, ci = TRUE, nboot = 2)
-  expect_snapshot_plot(ssd_plot(ssddata::ccme_boron, pred), "boron_pred_ci_nboot5")
+  expect_snapshot_plot(
+    ssd_plot(ssddata::ccme_boron, pred),
+    "boron_pred_ci_nboot5"
+  )
+})
+
+test_that("ssd_hc and ssd_hp identical if in parallel for all ci methods", {
+  fits <- ssd_fit_dists(ssddata::ccme_boron)
+
+  run <- function(ci_method) {
+    withr::with_seed(10, {
+      hc <- ssd_hc(fits, ci = TRUE, nboot = 100, ci_method = ci_method)
+    })
+    withr::with_seed(10, {
+      hp <- ssd_hp(
+        fits,
+        conc = 1,
+        ci = TRUE,
+        nboot = 100,
+        ci_method = ci_method,
+        proportion = TRUE
+      )
+    })
+    list(hc = hc, hp = hp)
+  }
+
+  sequential <- lapply(ssd_ci_methods(), run)
+  local_multisession(workers = 2)
+  parallel <- lapply(ssd_ci_methods(), run)
+
+  expect_identical(parallel, sequential)
+  for (x in sequential) {
+    expect_true(all(x$hc$pboot >= 0.9))
+    expect_true(all(x$hc$lcl < x$hc$est & x$hc$est < x$hc$ucl))
+    expect_true(all(x$hp$lcl < x$hp$est & x$hp$est < x$hp$ucl))
+  }
 })
