@@ -46,7 +46,7 @@ Suggests:
 VignetteBuilder: 
     knitr
 Remotes:
-    bcgov/ssdtools,
+    poissonconsulting/ssdtools@dev,
     open-AIMS/ssddata
 Config/Needs/website: poissonconsulting/poissontemplate, rmarkdown
 Config/roxygen2/version: 8.1.0.9000
